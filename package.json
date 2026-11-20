@@ -1,0 +1,42 @@
+{
+  "name": "@mattvolta/agent-sign-in",
+  "version": "0.1.0",
+  "description": "Browser sign-in for AI assistants connecting to a Volta app over MCP: registration, allowed return addresses, one-time codes with PKCE, rotating tokens, revocation and discovery.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MattVOLTA/volta-agent-sign-in.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./sql/agent-sign-in.sql": "./sql/agent-sign-in.sql"
+  },
+  "files": [
+    "dist",
+    "sql",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:db": "bash scripts/db-test.sh"
+  },
+  "devDependencies": {
+    "@supabase/postgrest-js": "1.19.2",
+    "@types/node": "22.20.5",
+    "typescript": "5.7.3",
+    "vitest": "4.0.16"
+  }
+}
