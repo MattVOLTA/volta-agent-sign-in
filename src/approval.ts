@@ -1,7 +1,7 @@
 // The wording for the approval page (SR-02) and the cannot-connect page
 // (SR-03). Each app draws the pages in its own style; the kit decides what
 // they say, so every Volta app asks the same question the same way.
-import { allowedRedirectHost } from './redirects.js'
+import { returnHost } from './redirects.js'
 
 export interface ApprovalWording {
   /** The name the assistant gave itself at registration, on one line. */
@@ -36,15 +36,16 @@ export function assistantDisplayName(clientName: string): string {
 }
 
 /** Where an allowed return address takes the person: a website, or "this computer". */
-export function returnPlace(redirectUri: string): string {
-  const host = allowedRedirectHost(redirectUri)
+export function returnPlace(redirectUri: string, extras?: ReadonlyMap<string, string>): string {
+  const host = returnHost(redirectUri, extras)
   if (!host) throw new Error('agent-sign-in: that return address is not allowed')
+  if (extras?.has(redirectUri)) return host
   return WEBSITES[host] ?? 'this computer'
 }
 
-export function approvalWording(appName: string, readable: string, clientName: string, redirectUri: string): ApprovalWording {
+export function approvalWording(appName: string, readable: string, clientName: string, redirectUri: string, extras?: ReadonlyMap<string, string>): ApprovalWording {
   const name = assistantDisplayName(clientName)
-  const place = returnPlace(redirectUri)
+  const place = returnPlace(redirectUri, extras)
   return {
     assistantName: name,
     heading: `Connect ${name} to ${appName}`,

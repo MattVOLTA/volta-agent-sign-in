@@ -20,6 +20,13 @@ export interface SignInSettings {
     readable?: string;
     /** Lifetimes in seconds. Defaults: access 1 hour, refresh 30 days from last use, sign-in request 10 minutes. */
     lifetimes?: Partial<Lifetimes>;
+    /**
+     * Exact https return addresses this app also accepts, beyond the assistants'
+     * own: another app's server that a person connects once, on their own
+     * account. Each is matched exactly, like the built-in list, and the approval
+     * page says it returns to that address's host. Defaults to none.
+     */
+    extraReturnAddresses?: string[];
 }
 export interface Lifetimes {
     accessSeconds: number;
@@ -37,5 +44,7 @@ export interface ResolvedSettings {
         client: string;
     };
     lifetimes: Lifetimes;
+    /** Each extra return address, mapped to the host the approval page names. */
+    extraReturnAddresses: ReadonlyMap<string, string>;
 }
 export declare function resolveSettings(settings: SignInSettings): ResolvedSettings;

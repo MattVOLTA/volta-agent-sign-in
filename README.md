@@ -35,6 +35,8 @@ An assistant's registration is refused unless every address it lists is one of t
 
 No other assistant is on the list.
 
+An app may also accept up to ten exact `https` addresses of its own, for another app's server that a person connects once on their own account. It lists them in its settings as `extraReturnAddresses`; no other app accepts them. The approval page says the connection returns to that address's host.
+
 ## Use
 
 ### 1. Settings

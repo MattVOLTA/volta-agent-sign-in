@@ -4,7 +4,6 @@
 // may wrap them (for example, to switch sign-in off).
 import { randomUUID } from 'node:crypto';
 import { json, preflight, readForm } from './http.js';
-import { allowedRedirectHost } from './redirects.js';
 /** What an assistant sent, quoted on one line and cut short: never trusted, never able to forge a log line. */
 function quoted(value, max) {
     return JSON.stringify(typeof value === 'string' ? value.slice(0, max) : null);
@@ -34,7 +33,7 @@ export function createHandlers(kit, options) {
         // addresses asked for, so a changed callback is seen at its first attempt.
         const sent = (body && typeof body === 'object' ? body : {});
         if (answer.status === 201) {
-            const host = allowedRedirectHost(String(answer.body.redirect_uris[0]));
+            const host = kit.returnHostFor(String(answer.body.redirect_uris[0]));
             log(`${label} client registered name=${quoted(answer.body.client_name, 100)} redirect_host=${host}`);
         }
         else {

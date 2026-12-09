@@ -2,7 +2,7 @@
 // authorization code with PKCE S256, rotating refresh tokens, revocation).
 // Assistants get only this app's tokens, bound to one connection.
 import { approvalWording, cannotConnectWording } from './approval.js'
-import { allowedRedirectHost } from './redirects.js'
+import { returnHost } from './redirects.js'
 import { resolveSettings, type ResolvedSettings, type SignInSettings } from './settings.js'
 import type { AgentStore, Connection, OAuthClient, OAuthRequest } from './store.js'
 import { hasShape, hashSecret, newSecret, pkceMatches } from './tokens.js'
@@ -67,6 +67,8 @@ export function returnAddress(redirectUri: string, issuer: string, params: Recor
 export function createAgentSignIn(input: SignInSettings) {
   const settings: ResolvedSettings = resolveSettings(input)
   const { appName, prefixes, lifetimes } = settings
+  /** The host for an allowed return address (built-in or this app's extra list), or null. */
+  const returnHostFor = (uri: string) => returnHost(uri, settings.extraReturnAddresses)
 
   /** RFC 7591 dynamic registration. Only allow-listed redirect addresses; public clients with PKCE. */
   async function registerClient(store: AgentStore, body: unknown, clientId: string, now: Date): Promise<OAuthAnswer> {
@@ -76,7 +78,7 @@ export function createAgentSignIn(input: SignInSettings) {
     if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every((u) => typeof u === 'string')) {
       return oauthError(400, 'invalid_redirect_uri', 'Give one to ten redirect addresses.')
     }
-    if (uris.some((u) => allowedRedirectHost(u as string) === null)) {
+    if (uris.some((u) => returnHostFor(u as string) === null)) {
       return oauthError(400, 'invalid_redirect_uri', `${appName} connects Claude, ChatGPT, Codex and Cursor only, at their own return addresses.`)
     }
     const grants = meta.grant_types
@@ -110,7 +112,7 @@ export function createAgentSignIn(input: SignInSettings) {
     if (!redirectUri || !client.redirect_uris.includes(redirectUri)) {
       return { ok: false, redirect: false, message: 'This assistant asked to return to an address it did not register. Start the connection again from your assistant.' }
     }
-    const redirectHost = allowedRedirectHost(redirectUri)
+    const redirectHost = returnHostFor(redirectUri)
     if (!redirectHost) return { ok: false, redirect: false, message: 'That return address is not allowed.' }
     const state = params.get('state')
     const back = (error: string, description: string): AuthorizeCheck => ({ ok: false, redirect: true, redirectUri, state, error, description })
@@ -164,7 +166,7 @@ export function createAgentSignIn(input: SignInSettings) {
     if (request.code_hash) return { ok: false, reason: 'already_approved' }
     if (new Date(request.expires_at).getTime() <= deps.now.getTime()) return { ok: false, reason: 'expired' }
     const client = await deps.store.getClient(request.client_id)
-    const redirectHost = allowedRedirectHost(request.redirect_uri)
+    const redirectHost = returnHostFor(request.redirect_uri)
     if (!client || !redirectHost || !client.redirect_uris.includes(request.redirect_uri)) return { ok: false, reason: 'not_found' }
     const connection = await deps.store.createConnection({
       user_id: userId, client_id: client.client_id, client_name: client.client_name, redirect_host: redirectHost,
@@ -266,11 +268,11 @@ export function createAgentSignIn(input: SignInSettings) {
   }
 
   /** SR-02: what the approval page says. Use only for an address that passed checkAuthorize. */
-  const describeApproval = (clientName: string, redirectUri: string) => approvalWording(appName, settings.readable, clientName, redirectUri)
+  const describeApproval = (clientName: string, redirectUri: string) => approvalWording(appName, settings.readable, clientName, redirectUri, settings.extraReturnAddresses)
   /** SR-03: what the page says to an account that may not connect assistants. */
   const describeCannotConnect = (clientName: string) => cannotConnectWording(appName, clientName)
 
-  return { settings, describeApproval, describeCannotConnect, registerClient, checkAuthorize, startRequest, approve, denyAddress, issueCode, exchangeToken, revokeToken, authenticateBearer, returnAddress }
+  return { settings, returnHostFor, describeApproval, describeCannotConnect, registerClient, checkAuthorize, startRequest, approve, denyAddress, issueCode, exchangeToken, revokeToken, authenticateBearer, returnAddress }
 }
 
 export type AgentSignIn = ReturnType<typeof createAgentSignIn>

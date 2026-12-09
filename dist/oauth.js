@@ -2,7 +2,7 @@
 // authorization code with PKCE S256, rotating refresh tokens, revocation).
 // Assistants get only this app's tokens, bound to one connection.
 import { approvalWording, cannotConnectWording } from './approval.js';
-import { allowedRedirectHost } from './redirects.js';
+import { returnHost } from './redirects.js';
 import { resolveSettings } from './settings.js';
 import { hasShape, hashSecret, newSecret, pkceMatches } from './tokens.js';
 const oauthError = (status, error, description) => ({ status, body: { error, error_description: description } });
@@ -23,6 +23,8 @@ export function returnAddress(redirectUri, issuer, params) {
 export function createAgentSignIn(input) {
     const settings = resolveSettings(input);
     const { appName, prefixes, lifetimes } = settings;
+    /** The host for an allowed return address (built-in or this app's extra list), or null. */
+    const returnHostFor = (uri) => returnHost(uri, settings.extraReturnAddresses);
     /** RFC 7591 dynamic registration. Only allow-listed redirect addresses; public clients with PKCE. */
     async function registerClient(store, body, clientId, now) {
         if (!body || typeof body !== 'object')
@@ -32,7 +34,7 @@ export function createAgentSignIn(input) {
         if (!Array.isArray(uris) || uris.length === 0 || uris.length > 10 || !uris.every((u) => typeof u === 'string')) {
             return oauthError(400, 'invalid_redirect_uri', 'Give one to ten redirect addresses.');
         }
-        if (uris.some((u) => allowedRedirectHost(u) === null)) {
+        if (uris.some((u) => returnHostFor(u) === null)) {
             return oauthError(400, 'invalid_redirect_uri', `${appName} connects Claude, ChatGPT, Codex and Cursor only, at their own return addresses.`);
         }
         const grants = meta.grant_types;
@@ -66,7 +68,7 @@ export function createAgentSignIn(input) {
         if (!redirectUri || !client.redirect_uris.includes(redirectUri)) {
             return { ok: false, redirect: false, message: 'This assistant asked to return to an address it did not register. Start the connection again from your assistant.' };
         }
-        const redirectHost = allowedRedirectHost(redirectUri);
+        const redirectHost = returnHostFor(redirectUri);
         if (!redirectHost)
             return { ok: false, redirect: false, message: 'That return address is not allowed.' };
         const state = params.get('state');
@@ -122,7 +124,7 @@ export function createAgentSignIn(input) {
         if (new Date(request.expires_at).getTime() <= deps.now.getTime())
             return { ok: false, reason: 'expired' };
         const client = await deps.store.getClient(request.client_id);
-        const redirectHost = allowedRedirectHost(request.redirect_uri);
+        const redirectHost = returnHostFor(request.redirect_uri);
         if (!client || !redirectHost || !client.redirect_uris.includes(request.redirect_uri))
             return { ok: false, reason: 'not_found' };
         const connection = await deps.store.createConnection({
@@ -234,8 +236,8 @@ export function createAgentSignIn(input) {
         return { ok: true, connection };
     }
     /** SR-02: what the approval page says. Use only for an address that passed checkAuthorize. */
-    const describeApproval = (clientName, redirectUri) => approvalWording(appName, settings.readable, clientName, redirectUri);
+    const describeApproval = (clientName, redirectUri) => approvalWording(appName, settings.readable, clientName, redirectUri, settings.extraReturnAddresses);
     /** SR-03: what the page says to an account that may not connect assistants. */
     const describeCannotConnect = (clientName) => cannotConnectWording(appName, clientName);
-    return { settings, describeApproval, describeCannotConnect, registerClient, checkAuthorize, startRequest, approve, denyAddress, issueCode, exchangeToken, revokeToken, authenticateBearer, returnAddress };
+    return { settings, returnHostFor, describeApproval, describeCannotConnect, registerClient, checkAuthorize, startRequest, approve, denyAddress, issueCode, exchangeToken, revokeToken, authenticateBearer, returnAddress };
 }

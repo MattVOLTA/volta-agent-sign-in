@@ -5,6 +5,22 @@ export const DEFAULT_LIFETIMES = {
     refreshSeconds: 30 * 24 * 60 * 60,
     requestSeconds: 10 * 60,
 };
+/** An extra return address must be plain https, written exactly: no query, fragment, user name or trailing parts the parser would change. */
+function extraAddressHost(uri) {
+    let url = null;
+    if (typeof uri === 'string') {
+        try {
+            url = new URL(uri);
+        }
+        catch {
+            url = null;
+        }
+    }
+    if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || uri !== `https://${url.host}${url.pathname}`) {
+        throw new Error(`agent-sign-in: extraReturnAddresses must be exact https addresses with no query or fragment (got ${JSON.stringify(uri)})`);
+    }
+    return url.host;
+}
 export function resolveSettings(settings) {
     const appName = settings.appName?.trim();
     if (!appName)
@@ -31,5 +47,9 @@ export function resolveSettings(settings) {
             throw new Error(`agent-sign-in: lifetimes.${name} must be a positive whole number of seconds`);
     }
     const readable = settings.readable?.trim() || 'everything';
-    return { appName, readable, prefixes: { access, refresh, code, client }, lifetimes };
+    const extras = settings.extraReturnAddresses ?? [];
+    if (!Array.isArray(extras) || extras.length > 10)
+        throw new Error('agent-sign-in: extraReturnAddresses takes at most 10 addresses');
+    const extraReturnAddresses = new Map(extras.map((uri) => [uri, extraAddressHost(uri)]));
+    return { appName, readable, prefixes: { access, refresh, code, client }, lifetimes, extraReturnAddresses };
 }

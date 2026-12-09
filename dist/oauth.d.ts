@@ -73,6 +73,7 @@ export type BearerCheck = {
 export declare function returnAddress(redirectUri: string, issuer: string, params: Record<string, string | null>): string;
 export declare function createAgentSignIn(input: SignInSettings): {
     settings: ResolvedSettings;
+    returnHostFor: (uri: string) => string | null;
     describeApproval: (clientName: string, redirectUri: string) => import("./approval.js").ApprovalWording;
     describeCannotConnect: (clientName: string) => import("./approval.js").CannotConnectWording;
     registerClient: (store: AgentStore, body: unknown, clientId: string, now: Date) => Promise<OAuthAnswer>;

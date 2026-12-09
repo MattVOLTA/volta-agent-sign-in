@@ -43,6 +43,11 @@ export function allowedRedirectHost(uri: string): string | null {
   return exact ? url.hostname : null
 }
 
+/** The host for an address on the built-in list or on the app's own extra list, or null when neither allows it. */
+export function returnHost(uri: string, extras?: ReadonlyMap<string, string>): string | null {
+  return extras?.get(uri) ?? allowedRedirectHost(uri)
+}
+
 /** True when the address returns to the person's own computer rather than to a website. */
 export function returnsToThisComputer(uri: string): boolean {
   return allowedRedirectHost(uri) !== null && (uri.startsWith('cursor://') || uri.startsWith('http://'))

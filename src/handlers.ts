@@ -5,7 +5,6 @@
 import { randomUUID } from 'node:crypto'
 import { json, preflight, readForm } from './http.js'
 import type { AgentSignIn, TokenDeps } from './oauth.js'
-import { allowedRedirectHost } from './redirects.js'
 import type { AgentStore } from './store.js'
 
 export interface HandlerOptions {
@@ -54,7 +53,7 @@ export function createHandlers(kit: AgentSignIn, options: HandlerOptions) {
     // addresses asked for, so a changed callback is seen at its first attempt.
     const sent = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
     if (answer.status === 201) {
-      const host = allowedRedirectHost(String((answer.body.redirect_uris as string[])[0]))
+      const host = kit.returnHostFor(String((answer.body.redirect_uris as string[])[0]))
       log(`${label} client registered name=${quoted(answer.body.client_name, 100)} redirect_host=${host}`)
     } else {
       const uris = Array.isArray(sent.redirect_uris) ? sent.redirect_uris.slice(0, 3).map((u) => (typeof u === 'string' ? u.slice(0, 200) : null)) : null

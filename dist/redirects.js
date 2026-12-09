@@ -43,6 +43,10 @@ export function allowedRedirectHost(uri) {
     const exact = uri === `http://${url.host}${url.pathname}` || (url.port === '' && uri === `http://${url.hostname}:80${url.pathname}`);
     return exact ? url.hostname : null;
 }
+/** The host for an address on the built-in list or on the app's own extra list, or null when neither allows it. */
+export function returnHost(uri, extras) {
+    return extras?.get(uri) ?? allowedRedirectHost(uri);
+}
 /** True when the address returns to the person's own computer rather than to a website. */
 export function returnsToThisComputer(uri) {
     return allowedRedirectHost(uri) !== null && (uri.startsWith('cursor://') || uri.startsWith('http://'));
