@@ -117,3 +117,46 @@ describe('Codex and Cursor reach approval (AC-04)', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ code: 'c', state: 's', iss: 'https://app.example' })
   })
 })
+
+describe("an app's own extra return addresses (another app's server, connected per person)", () => {
+  const PARTNER = 'https://partner.example/api/connect/callback'
+  const withExtra = createAgentSignIn({
+    appName: 'Example App',
+    prefixes: { access: 'exa_at_', refresh: 'exa_rt_', code: 'exa_code_' },
+    extraReturnAddresses: [PARTNER],
+  })
+  const registerWith = (k: typeof kit, uri: string) =>
+    k.registerClient(memoryStore().store, { client_name: 'Partner', redirect_uris: [uri], token_endpoint_auth_method: 'none' }, 'client_partner_1', new Date())
+
+  it('registers the extra address exactly, and only in the app that lists it', async () => {
+    expect(await registerWith(withExtra, PARTNER)).toMatchObject({ status: 201, body: { redirect_uris: [PARTNER] } })
+    expect(withExtra.returnHostFor(PARTNER)).toBe('partner.example')
+    expect((await registerWith(kit, PARTNER)).status).toBe(400)
+    expect(allowedRedirectHost(PARTNER)).toBeNull()
+  })
+
+  it('refuses anything near the extra address that is not exactly it', async () => {
+    for (const uri of [
+      PARTNER + '/', PARTNER + '?x=1', PARTNER + '#x',
+      'http://partner.example/api/connect/callback',
+      'https://partner.example/api/connect/other',
+      'https://evil.partner.example/api/connect/callback',
+      'https://user@partner.example/api/connect/callback',
+    ]) expect([uri, withExtra.returnHostFor(uri), (await registerWith(withExtra, uri)).status]).toEqual([uri, null, 400])
+  })
+
+  it('keeps the built-in assistants working alongside the extra address', async () => {
+    expect((await registerWith(withExtra, 'https://claude.ai/api/mcp/auth_callback')).status).toBe(201)
+    expect((await registerWith(withExtra, CODEX)).status).toBe(201)
+  })
+
+  it('tells the person approving that it returns to the partner site, not this computer', () => {
+    expect(withExtra.describeApproval('Partner', PARTNER)).toMatchObject({ returnPlace: 'partner.example', returnSentence: 'It returns to partner.example.', returnsToThisComputer: false })
+  })
+
+  it('refuses a setting that is not a plain exact https address', () => {
+    for (const bad of ['http://partner.example/cb', 'https://partner.example/cb?x=1', 'https://partner.example/cb#x', 'not a url', 'cursor://x/cb', 'https://u:p@partner.example/cb']) {
+      expect(() => createAgentSignIn({ appName: 'Example App', prefixes: { access: 'exa_at_', refresh: 'exa_rt_', code: 'exa_code_' }, extraReturnAddresses: [bad] })).toThrow(/extraReturnAddresses/)
+    }
+  })
+})

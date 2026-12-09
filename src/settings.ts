@@ -23,6 +23,13 @@ export interface SignInSettings {
   readable?: string
   /** Lifetimes in seconds. Defaults: access 1 hour, refresh 30 days from last use, sign-in request 10 minutes. */
   lifetimes?: Partial<Lifetimes>
+  /**
+   * Exact https return addresses this app also accepts, beyond the assistants'
+   * own: another app's server that a person connects once, on their own
+   * account. Each is matched exactly, like the built-in list, and the approval
+   * page says it returns to that address's host. Defaults to none.
+   */
+  extraReturnAddresses?: string[]
 }
 
 export interface Lifetimes {
@@ -42,6 +49,24 @@ export interface ResolvedSettings {
   readable: string
   prefixes: { access: string; refresh: string; code: string; client: string }
   lifetimes: Lifetimes
+  /** Each extra return address, mapped to the host the approval page names. */
+  extraReturnAddresses: ReadonlyMap<string, string>
+}
+
+/** An extra return address must be plain https, written exactly: no query, fragment, user name or trailing parts the parser would change. */
+function extraAddressHost(uri: unknown): string {
+  let url: URL | null = null
+  if (typeof uri === 'string') {
+    try {
+      url = new URL(uri)
+    } catch {
+      url = null
+    }
+  }
+  if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || uri !== `https://${url.host}${url.pathname}`) {
+    throw new Error(`agent-sign-in: extraReturnAddresses must be exact https addresses with no query or fragment (got ${JSON.stringify(uri)})`)
+  }
+  return url.host
 }
 
 export function resolveSettings(settings: SignInSettings): ResolvedSettings {
@@ -66,5 +91,8 @@ export function resolveSettings(settings: SignInSettings): ResolvedSettings {
     if (!Number.isInteger(value) || value <= 0) throw new Error(`agent-sign-in: lifetimes.${name} must be a positive whole number of seconds`)
   }
   const readable = settings.readable?.trim() || 'everything'
-  return { appName, readable, prefixes: { access, refresh, code, client }, lifetimes }
+  const extras = settings.extraReturnAddresses ?? []
+  if (!Array.isArray(extras) || extras.length > 10) throw new Error('agent-sign-in: extraReturnAddresses takes at most 10 addresses')
+  const extraReturnAddresses = new Map(extras.map((uri) => [uri, extraAddressHost(uri)] as const))
+  return { appName, readable, prefixes: { access, refresh, code, client }, lifetimes, extraReturnAddresses }
 }

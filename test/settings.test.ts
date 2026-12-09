@@ -4,11 +4,12 @@ import { resolveSettings } from '../src/settings.js'
 describe('settings the app supplies', () => {
   const ok = { appName: 'Example App', prefixes: { access: 'exa_at_', refresh: 'exa_rt_', code: 'exa_code_' } }
 
-  it('defaults to 1 hour access, 30 days refresh, 10 minutes per request, client_ ids', () => {
+  it('defaults to 1 hour access, 30 days refresh, 10 minutes per request, client_ ids, no extra return addresses', () => {
     expect(resolveSettings(ok)).toEqual({
       appName: 'Example App', readable: 'everything',
       prefixes: { access: 'exa_at_', refresh: 'exa_rt_', code: 'exa_code_', client: 'client_' },
       lifetimes: { accessSeconds: 3600, refreshSeconds: 2592000, requestSeconds: 600 },
+      extraReturnAddresses: new Map(),
     })
   })
 

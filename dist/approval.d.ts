@@ -19,6 +19,6 @@ export interface CannotConnectWording {
 }
 export declare function assistantDisplayName(clientName: string): string;
 /** Where an allowed return address takes the person: a website, or "this computer". */
-export declare function returnPlace(redirectUri: string): string;
-export declare function approvalWording(appName: string, readable: string, clientName: string, redirectUri: string): ApprovalWording;
+export declare function returnPlace(redirectUri: string, extras?: ReadonlyMap<string, string>): string;
+export declare function approvalWording(appName: string, readable: string, clientName: string, redirectUri: string, extras?: ReadonlyMap<string, string>): ApprovalWording;
 export declare function cannotConnectWording(appName: string, clientName: string): CannotConnectWording;
