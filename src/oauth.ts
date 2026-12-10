@@ -2,7 +2,7 @@
 // authorization code with PKCE S256, rotating refresh tokens, revocation).
 // Assistants get only this app's tokens, bound to one connection.
 import { approvalWording, cannotConnectWording } from './approval.js'
-import { returnHost } from './redirects.js'
+import { isRegisteredReturnAddress, returnHost } from './redirects.js'
 import { resolveSettings, type ResolvedSettings, type SignInSettings } from './settings.js'
 import type { AgentStore, Connection, OAuthClient, OAuthRequest } from './store.js'
 import { hasShape, hashSecret, newSecret, pkceMatches } from './tokens.js'
@@ -109,7 +109,7 @@ export function createAgentSignIn(input: SignInSettings) {
     if (!client) return { ok: false, redirect: false, message: `This assistant is not registered with ${appName}. Start the connection again from your assistant.` }
     const asked = params.get('redirect_uri')
     const redirectUri = asked ?? (client.redirect_uris.length === 1 ? client.redirect_uris[0] : null)
-    if (!redirectUri || !client.redirect_uris.includes(redirectUri)) {
+    if (!redirectUri || !isRegisteredReturnAddress(client.redirect_uris, redirectUri)) {
       return { ok: false, redirect: false, message: 'This assistant asked to return to an address it did not register. Start the connection again from your assistant.' }
     }
     const redirectHost = returnHostFor(redirectUri)
@@ -167,7 +167,7 @@ export function createAgentSignIn(input: SignInSettings) {
     if (new Date(request.expires_at).getTime() <= deps.now.getTime()) return { ok: false, reason: 'expired' }
     const client = await deps.store.getClient(request.client_id)
     const redirectHost = returnHostFor(request.redirect_uri)
-    if (!client || !redirectHost || !client.redirect_uris.includes(request.redirect_uri)) return { ok: false, reason: 'not_found' }
+    if (!client || !redirectHost || !isRegisteredReturnAddress(client.redirect_uris, request.redirect_uri)) return { ok: false, reason: 'not_found' }
     const connection = await deps.store.createConnection({
       user_id: userId, client_id: client.client_id, client_name: client.client_name, redirect_host: redirectHost,
     })

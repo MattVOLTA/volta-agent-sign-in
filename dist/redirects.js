@@ -1,7 +1,8 @@
 // Where an assistant may send a person back after approval. Registration is
 // open, so this list is the only control on where one-time codes go. Every
 // address is an exact match: no host-only or path-prefix matching, no query,
-// fragment or user name.
+// fragment or user name. The one exception is the port of an address on the
+// person's own computer (see isRegisteredReturnAddress).
 //
 // - Claude: its hosted callbacks (claude.ai, and claude.com which Anthropic's
 //   older guidance names), or Claude Code's /callback listener on this computer.
@@ -46,6 +47,38 @@ export function allowedRedirectHost(uri) {
 /** The host for an address on the built-in list or on the app's own extra list, or null when neither allows it. */
 export function returnHost(uri, extras) {
     return extras?.get(uri) ?? allowedRedirectHost(uri);
+}
+// RFC 8252 section 7.3: an assistant listening on the person's own computer
+// picks a free port each time, so a registered loopback address matches a
+// requested one with the same host and path whatever either port. Only `http`
+// at `localhost` or `127.0.0.1`; the requested address must itself be allowed.
+const PORT_FREE_HOSTS = new Set(['localhost', '127.0.0.1']);
+function loopbackWithoutPort(uri) {
+    let url;
+    try {
+        url = new URL(uri);
+    }
+    catch {
+        return null;
+    }
+    if (url.protocol !== 'http:' || !PORT_FREE_HOSTS.has(url.hostname))
+        return null;
+    if (url.username || url.password || url.search || url.hash)
+        return null;
+    return `http://${url.hostname}${url.pathname}`;
+}
+/**
+ * True when `asked` is one of the client's registered return addresses:
+ * exactly, or for a loopback address at localhost or 127.0.0.1, with the same
+ * host and path on any port. Every other address is matched exactly.
+ */
+export function isRegisteredReturnAddress(registered, asked) {
+    if (registered.includes(asked))
+        return true;
+    if (allowedRedirectHost(asked) === null)
+        return false;
+    const key = loopbackWithoutPort(asked);
+    return key !== null && registered.some((uri) => loopbackWithoutPort(uri) === key);
 }
 /** True when the address returns to the person's own computer rather than to a website. */
 export function returnsToThisComputer(uri) {
