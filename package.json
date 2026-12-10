@@ -1,6 +1,6 @@
 {
   "name": "@mattvolta/agent-sign-in",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Browser sign-in for AI assistants connecting to a Volta app over MCP: registration, allowed return addresses, one-time codes with PKCE, rotating tokens, revocation and discovery.",
   "license": "MIT",
   "type": "module",

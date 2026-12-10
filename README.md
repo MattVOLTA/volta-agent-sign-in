@@ -17,7 +17,7 @@ Each app supplies its own storage, its own accounts and sign-in, its own rule fo
 ## Install
 
 ```sh
-npm install github:MattVOLTA/volta-agent-sign-in#v0.1.0
+npm install github:MattVOLTA/volta-agent-sign-in#v0.1.2
 ```
 
 The built code is committed on the tag, so installing needs no build step and no token. Pin the exact tag; a fix ships as a new tag.
@@ -34,6 +34,8 @@ An assistant's registration is refused unless every address it lists is one of t
 | On this computer (Claude Code, Codex, Cursor) | `http://` at `127.0.0.1`, `localhost` or `[::1]`, any port, path exactly `/callback`, or `/callback/` followed by 1 to 128 letters, digits, `-` or `_` |
 
 No other assistant is on the list.
+
+When the person comes back to sign in, the address the assistant asks for must be one it registered. An address on the person's own computer at `http://localhost` or `http://127.0.0.1` matches a registered one with the same host and path whatever the port, because assistants that listen there pick a free port each time (RFC 8252 section 7.3). Every other address must match exactly. This is checked on the sign-in page and again at Allow.
 
 An app may also accept up to ten exact `https` addresses of its own, for another app's server that a person connects once on their own account. It lists them in its settings as `extraReturnAddresses`; no other app accepts them. The approval page says the connection returns to that address's host.
 
